@@ -2,127 +2,225 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meu App de Cores - Completo com Círculo da Foto</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Meu App de Cores</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <style>
-  body{font-family:sans-serif;background:#111;color:#fff;padding:20px;max-width:650px;margin:auto;text-align:center}
-  h1{font-size:22px}
-  .palette{display:flex;gap:8px;justify-content:center;margin:20px 0;flex-wrap:wrap}
-  .swatch{width:90px;height:110px;border-radius:12px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;cursor:pointer;border:2px solid #fff3}
-  .swatch span{background:#0008;padding:5px;font-size:12px}
-  button{padding:10px 14px;border:none;border-radius:20px;margin:4px;cursor:pointer;font-weight:bold;background:#333;color:#fff}
-  button.active{background:#fff;color:#000}
-  input[type=color]{width:80px;height:80px;border:none;border-radius:50%;cursor:pointer;background:none}
-  .card{background:#222;padding:16px;border-radius:16px;margin-top:16px;text-align:left}
-  #preview{max-width:100%;border-radius:12px;margin-top:12px;display:none}
-  .upload{border:2px dashed #555;padding:18px;border-radius:16px;cursor:pointer;display:block}
+  :root{
+    --bg:#111; --surface:#1C1C1F; --surface-2:#26262B; --border:#ffffff22;
+    --text:#fff; --muted:#ffffffaa; --accent:#7C3AED;
+    --ok:#4ADE80; --err:#FF6B6B; --gold:#FFD700;
+    --radius:16px; --radius-sm:10px; --gap:12px;
+    --nav-h:64px;
+    --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-display:"Fraunces",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.5;
+       padding:16px 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom))}
+  main{max-width:480px;margin:auto}
+  h1,h2{font-family:var(--font-display);font-weight:700;margin:0 0 var(--gap)}
+  h1{font-size:24px;text-align:center;margin-bottom:20px}
+  h2{font-size:20px}
+  button{font:inherit;font-weight:600;padding:10px 14px;border:none;border-radius:999px;cursor:pointer;background:var(--surface-2);color:var(--text)}
+  button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn-primary{background:var(--text);color:#000}
+  .tab[hidden]{display:none}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* cor base */
+  .base-row{display:flex;gap:8px;align-items:center}
+  .base-row input[type=color]{width:48px;height:48px;padding:0;border:2px solid var(--border);border-radius:50%;background:none;cursor:pointer;flex:none}
+  .base-row input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  .base-row input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+  .base-row input[type=text]{flex:1;min-width:0;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;text-transform:uppercase;font-family:ui-monospace,monospace}
+  .base-row button{width:48px;height:48px;padding:0;flex:none;font-size:20px}
+  #hexError{color:var(--err);font-size:13px;min-height:20px;margin:4px 0}
+
+  /* botões de harmonia */
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);padding:4px;border-radius:999px;margin-bottom:16px}
+  .seg button{background:none;padding:10px 4px;font-size:13px}
+  .seg button.active{background:var(--text);color:#000}
+
+  /* paletas */
+  .palette{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 16px}
+  .swatch{height:104px;border-radius:var(--radius-sm);display:flex;align-items:flex-end;overflow:hidden;cursor:pointer;border:2px solid var(--border);padding:0}
+  .swatch span{width:100%;background:#000a;padding:4px 2px;font-size:11px;font-family:ui-monospace,monospace;color:#fff}
+  .swatch:active{transform:scale(.96)}
+
+  /* círculo */
+  .wheel-wrap{background:var(--surface);padding:14px;border-radius:var(--radius);margin-bottom:var(--gap);text-align:center}
+  canvas.wheel{width:100%;max-width:280px;height:auto;border-radius:50%}
+  .legend{font-size:13px;line-height:1.7;text-align:left;margin-top:8px}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px;border:2px solid #fff}
+
+  /* recolhíveis */
+  details{background:var(--surface);border-radius:var(--radius);padding:12px 14px;margin-bottom:var(--gap)}
+  summary{cursor:pointer;font-weight:600}
+  details p{margin:8px 0 0}
+
+  /* foto */
+  .upload{display:block;border:2px dashed #555;border-radius:var(--radius);padding:48px 16px;text-align:center;cursor:pointer;font-size:18px;font-weight:600}
   input[type=file]{display:none}
-  .hex-box{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
-  .hex-box input{padding:12px;border-radius:12px;border:1px solid #555;background:#222;color:#fff;font-size:16px;width:150px;text-align:center;text-transform:uppercase}
-  .hex-box button{background:#fff;color:#000}
-  .paste-btn{background:#7C3AED !important;color:#fff !important;width:100%;max-width:320px;margin-top:8px !important}
-  #hexError{color:#FF6B6B;font-size:13px;height:18px}
-  #hexSuccess{color:#4ADE80;font-size:13px;height:18px}
-  .quiz-card{background:linear-gradient(135deg,#2A1A5E,#7C3AED);padding:20px;border-radius:20px;margin-top:20px}
+  .examples{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .examples button{padding:0;border-radius:var(--radius-sm);overflow:hidden;aspect-ratio:4/3;border:2px solid var(--border)}
+  .examples img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-head{display:flex;gap:12px;align-items:center;margin-bottom:var(--gap)}
+  #preview{width:80px;height:80px;object-fit:cover;border-radius:var(--radius-sm);flex:none}
+  .photo-head label{background:var(--surface-2);padding:10px 16px;border-radius:999px;font-weight:600;cursor:pointer}
+  #photoSummary{font-weight:600;margin:-4px 0 var(--gap)}
+  .photo-analysis{font-size:14px;text-align:left;margin-top:12px}
+
+  /* quiz */
+  .quiz-card{background:linear-gradient(135deg,#2A1A5E,var(--accent));padding:20px;border-radius:20px;text-align:center}
   .quiz-color{width:90px;height:90px;border-radius:50%;margin:12px auto;border:4px solid #fff}
   .quiz-options{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-  .quiz-options button{background:#fff;color:#111;padding:14px;font-size:15px}
-  .quiz-options button.correct{background:#4ADE80 !important;color:#000}
-  .quiz-options button.wrong{background:#FF6B6B !important;color:#fff}
+  .quiz-options button{background:#fff;color:#111;padding:14px;font-size:15px;border-radius:var(--radius-sm)}
+  .quiz-options button.correct{background:var(--ok);color:#000}
+  .quiz-options button.wrong{background:var(--err);color:#fff}
+  .opt-dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;margin-right:8px;border:1px solid #ccc}
   .quiz-progress{font-size:13px;opacity:.8}
-  .score{font-size:28px;font-weight:bold}
-  canvas.wheel{max-width:100%;background:#fff;border-radius:50%}
-  .wheel-wrap{background:#1A1A1A;padding:14px;border-radius:20px;margin:12px 0}
-  .legend{font-size:13px;line-height:1.6;text-align:left}
-  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:6px;border:2px solid #fff}
-  .photo-analysis{background:#222;padding:14px;border-radius:14px;text-align:left;font-size:14px;line-height:1.6}
+  .quiz-q{font-size:17px;font-weight:700}
+  .score{font-size:28px;font-weight:700;font-family:var(--font-display)}
+  #quizFeedback{min-height:24px;font-size:14px}
+  #quizWheelWrap{background:#0006;text-align:center}
+  #nextBtn{scroll-margin-bottom:calc(var(--nav-h) + 24px)}
+  #quizWheelWrap summary{text-align:left}
+  .quiz-card .btn-primary{padding:14px 24px;font-size:16px;margin-top:8px}
+  #finalTip{font-size:14px;background:#0004;padding:12px;border-radius:12px}
+
+  /* barra de navegação */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;background:#18181Bee;backdrop-filter:blur(10px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  .tabbar ul{list-style:none;margin:0 auto;padding:0;max-width:480px;display:grid;grid-template-columns:repeat(3,1fr)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;height:var(--nav-h);color:var(--muted);text-decoration:none;font-size:12px;font-weight:600}
+  .tabbar a span{font-size:22px;line-height:1.2}
+  .tabbar a[aria-current=page]{color:var(--text)}
+
+  /* aviso */
+  #toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;
+         background:#fff;color:#000;padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;transition:opacity .2s,transform .2s;z-index:20;white-space:nowrap}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){#toast{transition:none}.swatch:active{transform:none}}
 </style>
 </head>
 <body>
+<main>
   <h1>🎨 Meu App de Cores</h1>
 
-  <p>1. Escolha uma cor base:</p>
-  <input type="color" id="baseColor" value="#7C3AED">
-  <p id="baseHex">#7C3AED</p>
-  <div class="hex-box">
-    <input type="text" id="hexInput" placeholder="#FF6B35" maxlength="7" value="#7C3AED">
-    <button onclick="applyHex()">Aplicar HEX</button>
-  </div>
-  <button class="paste-btn" onclick="pasteFromClipboard()">📋 Colar da área de transferência</button>
-  <p id="hexError"></p><p id="hexSuccess"></p>
-
-  <div>
-    <button onclick="setHarmony('complementar',this)" class="active">Complementar</button>
-    <button onclick="setHarmony('analoga',this)">Análoga</button>
-    <button onclick="setHarmony('triade',this)">Tríade</button>
-    <button onclick="setHarmony('mono',this)">Monocromática</button>
-  </div>
-
-  <div class="wheel-wrap">
-    <b>🌈 Círculo Cromático</b>
-    <p style="font-size:13px;opacity:.8" id="wheelLabel"></p>
-    <canvas id="mainWheel" class="wheel" width="280" height="280"></canvas>
-    <div class="legend" id="wheelLegend"></div>
-  </div>
-
-  <div class="palette" id="palette"></div>
-  <p id="dica"></p>
-  <div class="card"><b>O que significa?</b><p id="explica"></p><b>Onde usar:</b><p id="uso"></p></div>
-
-  <hr style="margin:28px 0;opacity:.2">
-
-  <h2>🖼️ 2. Paleta a partir de Foto</h2>
-  <label class="upload" for="fileInput">📸 Clique para escolher uma foto</label>
-  <input type="file" id="fileInput" accept="image/*">
-  <img id="preview">
-  <div class="palette" id="photoPalette"></div>
-  <p id="photoInfo"></p>
-
-  <!-- NOVO: CÍRCULO DA FOTO -->
-  <div id="photoWheelWrap" class="wheel-wrap" style="display:none">
-    <b>🌈 Onde essas cores caem no círculo?</b>
-    <p style="font-size:13px;opacity:.8">Cada bolinha é uma cor da sua foto. Olha se elas ficam juntinhas ou opostas.</p>
-    <canvas id="photoWheel" class="wheel" width="280" height="280"></canvas>
-    <div class="legend" id="photoWheelLegend"></div>
-    <div class="photo-analysis" id="photoAnalysis" style="margin-top:12px"></div>
-    <p style="font-size:13px;text-align:left"><b>Como ler:</b><br>
-    • Todas juntinhas = paleta <b>análoga</b>, suave<br>
-    • Duas opostas = paleta <b>complementar</b>, vibrante<br>
-    • Espalhadas em triângulo = <b>tríade</b><br>
-    • Todas no mesmo ponto = <b>monocromática</b></p>
-  </div>
-
-  <hr style="margin:28px 0;opacity:.2">
-
-  <h2>🧠 3. Quiz de 2 min</h2>
-  <div class="quiz-card">
-    <div id="quizStart">
-      <p class="score">🏆 Pronta pra treinar?</p>
-      <p id="bestScore" style="font-size:14px"></p>
-      <button onclick="startQuiz()" style="background:#fff;color:#000;padding:14px 24px;font-size:16px">Começar Quiz ▶️</button>
+  <!-- HARMONIA -->
+  <section class="tab" id="harmonia" aria-labelledby="t-harmonia">
+    <h2 id="t-harmonia">Harmonia</h2>
+    <div class="base-row">
+      <input type="color" id="baseColor" value="#7C3AED" aria-label="Escolher cor base">
+      <input type="text" id="hexInput" placeholder="#FF6B35" maxlength="7" value="#7C3AED" aria-label="Código HEX" enterkeyhint="done">
+      <button onclick="pasteFromClipboard()" aria-label="Colar HEX da área de transferência">📋</button>
     </div>
-    <div id="quizPlay" style="display:none">
-      <p class="quiz-progress" id="quizProgress"></p>
-      <p id="quizQuestion" style="font-size:17px;font-weight:bold"></p>
-      <div class="quiz-color" id="quizColor"></div>
-      <p id="quizHex"></p>
-      <div class="quiz-options" id="quizOptions"></div>
-      <p id="quizFeedback" style="min-height:40px;font-size:14px"></p>
-      <div id="quizWheelWrap" style="display:none;background:#111;padding:14px;border-radius:16px">
-        <b>👀 Olha no círculo:</b>
-        <canvas id="quizWheel" class="wheel" width="260" height="260" style="margin-top:10px"></canvas>
-        <div class="legend" id="quizWheelLegend" style="color:#fff"></div>
-        <p id="quizAngleText" style="font-size:14px"></p>
+    <p id="hexError" role="alert"></p>
+
+    <div class="seg" role="group" aria-label="Tipo de harmonia">
+      <button onclick="setHarmony('complementar',this)" class="active">Complementar</button>
+      <button onclick="setHarmony('analoga',this)">Análoga</button>
+      <button onclick="setHarmony('triade',this)">Tríade</button>
+      <button onclick="setHarmony('mono',this)" title="Monocromática">Mono</button>
+    </div>
+
+    <div class="palette" id="palette"></div>
+
+    <div class="wheel-wrap">
+      <p class="muted" id="wheelLabel" style="margin-top:0"></p>
+      <canvas id="mainWheel" class="wheel" width="280" height="280"></canvas>
+      <div class="legend" id="wheelLegend"></div>
+    </div>
+
+    <details>
+      <summary>O que significa / Onde usar</summary>
+      <p id="explica"></p>
+      <p><b>Onde usar:</b> <span id="uso"></span></p>
+      <p><b>Dica:</b> <span id="dica"></span></p>
+    </details>
+  </section>
+
+  <!-- FOTO -->
+  <section class="tab" id="foto" aria-labelledby="t-foto" hidden>
+    <h2 id="t-foto">Paleta da Foto</h2>
+    <input type="file" id="fileInput" accept="image/*">
+
+    <div id="photoEmpty">
+      <label class="upload" for="fileInput">📸 Escolher foto<br><span class="muted">galeria ou câmera</span></label>
+      <p class="muted" style="text-align:center;margin:16px 0 0">ou teste com um Van Gogh</p>
+      <div class="examples">
+        <button onclick="loadExample('vinhedo-vermelho.jpg')" aria-label="Usar O Vinhedo Vermelho, de Van Gogh"><img src="vinhedo-vermelho.jpg" alt="" loading="lazy"></button>
+        <button onclick="loadExample('amendoeira-em-flor.jpg')" aria-label="Usar Amendoeira em Flor, de Van Gogh"><img src="amendoeira-em-flor.jpg" alt="" loading="lazy"></button>
       </div>
-      <button id="nextBtn" onclick="nextQuestion()" style="display:none;background:#fff;color:#000;margin-top:12px">Próxima ➡️</button>
     </div>
-    <div id="quizEnd" style="display:none">
-      <p class="score" id="finalScore"></p>
-      <p id="finalMsg"></p>
-      <p id="finalTip" style="font-size:14px;background:#0004;padding:12px;border-radius:12px"></p>
-      <button onclick="startQuiz()" style="background:#fff;color:#000">Jogar de novo 🔄</button>
+
+    <div id="photoResult" hidden>
+      <div class="photo-head">
+        <img id="preview" alt="Foto escolhida">
+        <label for="fileInput">Trocar foto</label>
+      </div>
+      <div class="palette" id="photoPalette"></div>
+      <p id="photoSummary"></p>
+      <div class="wheel-wrap">
+        <canvas id="photoWheel" class="wheel" width="280" height="280"></canvas>
+        <div class="legend" id="photoWheelLegend"></div>
+        <div class="photo-analysis" id="photoAnalysis"></div>
+      </div>
+      <details>
+        <summary>Como ler o círculo</summary>
+        <p>• Todas juntinhas = paleta <b>análoga</b>, suave<br>
+        • Duas opostas = paleta <b>complementar</b>, vibrante<br>
+        • Espalhadas em triângulo = <b>tríade</b><br>
+        • Todas no mesmo ponto = <b>monocromática</b></p>
+      </details>
     </div>
-  </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="tab" id="quiz" aria-labelledby="t-quiz" hidden>
+    <h2 id="t-quiz">Quiz de 2 min</h2>
+    <div class="quiz-card">
+      <div id="quizStart">
+        <p class="score">🏆 Pronta pra treinar?</p>
+        <p id="bestScore" style="font-size:14px"></p>
+        <button class="btn-primary" onclick="startQuiz()">Começar Quiz ▶️</button>
+      </div>
+      <div id="quizPlay" hidden>
+        <p class="quiz-progress" id="quizProgress"></p>
+        <p class="quiz-q" id="quizQuestion"></p>
+        <div class="quiz-color" id="quizColor"></div>
+        <p id="quizHex"></p>
+        <div class="quiz-options" id="quizOptions"></div>
+        <p id="quizFeedback" role="status"></p>
+        <details id="quizWheelWrap" hidden>
+          <summary>👀 Ver no círculo</summary>
+          <canvas id="quizWheel" class="wheel" width="260" height="260" style="margin-top:10px"></canvas>
+          <div class="legend" id="quizWheelLegend"></div>
+          <p id="quizAngleText" style="font-size:14px"></p>
+        </details>
+        <button id="nextBtn" class="btn-primary" onclick="nextQuestion()" hidden>Próxima ➡️</button>
+      </div>
+      <div id="quizEnd" hidden>
+        <p class="score" id="finalScore"></p>
+        <p id="finalMsg"></p>
+        <p id="finalTip"></p>
+        <button class="btn-primary" onclick="startQuiz()">Jogar de novo 🔄</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Seções">
+  <ul>
+    <li><a href="#harmonia"><span aria-hidden="true">🎨</span>Harmonia</a></li>
+    <li><a href="#foto"><span aria-hidden="true">🖼️</span>Foto</a></li>
+    <li><a href="#quiz"><span aria-hidden="true">🧠</span>Quiz</a></li>
+  </ul>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 function hexToHsl(hex){
@@ -137,7 +235,7 @@ function hslToHex(h,s,l){
   let c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2, r=0,g=0,b=0;
   if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}
   let toHex=v=>Math.round((v+m)*255).toString(16).padStart(2,'0');
-  return '#'+toHex(r)+toHex(g)+toHex(b).toUpperCase();
+  return ('#'+toHex(r)+toHex(g)+toHex(b)).toUpperCase();
 }
 function hexToRgb(hex){ return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)]; }
 
@@ -228,15 +326,15 @@ function drawPhotoWheel(colors){
   for(let i=0;i<hues.length;i++) for(let j=i+1;j<hues.length;j++){
     let d=Math.abs(hues[i]-hues[j]); if(d>180) d=360-d; maxDist=Math.max(maxDist,d);
   }
-  let analysis='', emoji='';
+  let analysis='', emoji='', kind='';
   if(maxDist < 60){
-    emoji='🎨'; analysis='<b>Paleta ANÁLOGA!</b> Suas cores estão todas juntinhas no círculo (menos de 60° de distância). Isso dá uma sensação suave, calma e harmônica. Perfeita pra ilustração, feed clean, marca delicada.';
+    kind='análoga'; emoji='🎨'; analysis='<b>Paleta ANÁLOGA!</b> Suas cores estão todas juntinhas no círculo (menos de 60° de distância). Isso dá uma sensação suave, calma e harmônica. Perfeita pra ilustração, feed clean, marca delicada.';
   } else if(maxDist >= 150 && maxDist <= 210){
-    emoji='⚡'; analysis='<b>Paleta COMPLEMENTAR!</b> Você tem cores em lados opostos do círculo (cerca de 180°). Isso cria contraste forte e vibrante, chama atenção. Ótima pra pôster, capa, botão de destaque.';
+    kind='complementar'; emoji='⚡'; analysis='<b>Paleta COMPLEMENTAR!</b> Você tem cores em lados opostos do círculo (cerca de 180°). Isso cria contraste forte e vibrante, chama atenção. Ótima pra pôster, capa, botão de destaque.';
   } else if(maxDist > 90 && maxDist < 150){
-    emoji='🌈'; analysis='<b>Paleta TRÍADE / ESPALHADA!</b> Suas cores estão espalhadas pelo círculo. Isso dá energia e diversidade, sem ficar bagunçado. Ótima pra arte pop, capa de álbum, design divertido.';
+    kind='tríade / espalhada'; emoji='🌈'; analysis='<b>Paleta TRÍADE / ESPALHADA!</b> Suas cores estão espalhadas pelo círculo. Isso dá energia e diversidade, sem ficar bagunçado. Ótima pra arte pop, capa de álbum, design divertido.';
   } else {
-    emoji='✨'; analysis='<b>Paleta MISTA!</b> Tem cores próximas e outras mais distantes. É uma paleta rica, com uma base harmônica + um toque de contraste. Olha qual cor está mais longe das outras - ela é seu destaque!';
+    kind='mista'; emoji='✨'; analysis='<b>Paleta MISTA!</b> Tem cores próximas e outras mais distantes. É uma paleta rica, com uma base harmônica + um toque de contraste. Olha qual cor está mais longe das outras - ela é seu destaque!';
   }
   // acha a cor de destaque (a mais distante das outras)
   let mostDistantIndex=0, bestScore=-1;
@@ -246,15 +344,52 @@ function drawPhotoWheel(colors){
     if(minDist>bestScore){ bestScore=minDist; mostDistantIndex=i; }
   });
 
+  document.getElementById('photoSummary').innerText = `${emoji} Paleta ${kind} · destaque: cor ${mostDistantIndex+1}`;
   document.getElementById('photoAnalysis').innerHTML = emoji+' '+analysis + `<br><br>⭐ <b>Sua cor de destaque é a ${mostDistantIndex+1} - ${colors[mostDistantIndex]}</b> (a mais distante das outras). Use ela com moderação, só nos detalhes, pra não poluir.`;
-  document.getElementById('photoWheelLegend').innerHTML = colors.map((hex,i)=>`<span class="dot" style="background:${hex}"></span> ${i+1} - Cor ${i+1}: <b>${hex}</b> - clique na paleta acima pra copiar`).join('<br>');
+  document.getElementById('photoWheelLegend').innerHTML = colors.map((hex,i)=>`<span class="dot" style="background:${hex}"></span> ${i+1} - Cor ${i+1}: <b>${hex}</b>`).join('<br>');
+}
+
+// --- ABAS ---
+const TABS=['harmonia','foto','quiz'];
+function showTab(){
+  let id=location.hash.slice(1);
+  if(!TABS.includes(id)) id='harmonia';
+  TABS.forEach(t=>{ document.getElementById(t).hidden = t!==id; });
+  document.querySelectorAll('.tabbar a').forEach(a=>{
+    if(a.getAttribute('href')==='#'+id) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+  });
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', showTab);
+showTab();
+
+// --- AVISO (toast) ---
+let toastTimer;
+function toast(msg){
+  let el=document.getElementById('toast');
+  el.innerText=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'), 1500);
+}
+function copyHex(c){
+  navigator.clipboard.writeText(c).then(()=>toast('Copiado '+c+' ✓'), ()=>toast('Não deu pra copiar '+c));
+}
+function renderPalette(elId, colors){
+  let pal=document.getElementById(elId); pal.innerHTML='';
+  colors.forEach(c=>{
+    let btn=document.createElement('button'); btn.className='swatch'; btn.style.background=c;
+    btn.setAttribute('aria-label','Copiar '+c);
+    btn.innerHTML=`<span>${c}</span>`;
+    btn.onclick=()=>copyHex(c);
+    pal.appendChild(btn);
+  });
 }
 
 // --- HARMONIA ---
 let harmony='complementar';
 function setHarmony(type, btn){
   harmony=type;
-  document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
   update();
 }
@@ -268,14 +403,13 @@ function normalizeHex(val){
 function applyHex(){
   let input = document.getElementById('hexInput');
   let error = document.getElementById('hexError');
-  let success = document.getElementById('hexSuccess');
   let clean = normalizeHex(input.value);
-  if(!clean){ error.innerText = 'Ops, HEX inválido. Tenta: #FF6B35'; success.innerText=''; return; }
-  error.innerText=''; success.innerText='Aplicado! '+clean;
+  if(!clean){ error.innerText = 'Ops, HEX inválido. Tenta: #FF6B35'; return; }
+  error.innerText='';
   document.getElementById('baseColor').value = clean;
-  document.getElementById('hexInput').value = clean;
+  input.value = clean;
   update();
-  setTimeout(()=> success.innerText='', 2000);
+  toast('Aplicado '+clean+' ✓');
 }
 async function pasteFromClipboard(){
   let error = document.getElementById('hexError');
@@ -290,8 +424,7 @@ async function pasteFromClipboard(){
 document.getElementById('hexInput').addEventListener('keydown', e=>{ if(e.key==='Enter') applyHex(); });
 document.getElementById('hexInput').addEventListener('paste', ()=> setTimeout(applyHex,50));
 function update(){
-  let base=document.getElementById('baseColor').value;
-  document.getElementById('baseHex').innerText=base;
+  let base=document.getElementById('baseColor').value.toUpperCase();
   let hexInput = document.getElementById('hexInput');
   if(document.activeElement !== hexInput) hexInput.value = base;
   let [h,s,l]=hexToHsl(base);
@@ -303,13 +436,7 @@ function update(){
   document.getElementById('wheelLabel').innerText=label;
   let res=drawWheel('mainWheel', base, targets, labels, harmony!=='mono');
   document.getElementById('wheelLegend').innerHTML=res.legend;
-  let pal=document.getElementById('palette'); pal.innerHTML='';
-  colors.forEach(c=>{
-    let div=document.createElement('div'); div.className='swatch'; div.style.background=c;
-    div.innerHTML=`<span>${c}<br>copiar</span>`;
-    div.onclick=()=>{navigator.clipboard.writeText(c); alert('Copiado: '+c)};
-    pal.appendChild(div);
-  });
+  renderPalette('palette', colors);
   document.getElementById('explica').innerText=explica;
   document.getElementById('uso').innerText=uso;
   document.getElementById('dica').innerText=dica;
@@ -321,13 +448,22 @@ update();
 document.getElementById('fileInput').addEventListener('change', function(e){
   let file=e.target.files[0]; if(!file) return;
   let reader=new FileReader();
-  reader.onload=function(ev){
-    let img=document.getElementById('preview');
-    img.src=ev.target.result; img.style.display='block';
-    img.onload=()=> extractColors(img);
-  };
+  reader.onload=ev=>loadPhoto(ev.target.result);
   reader.readAsDataURL(file);
+  e.target.value='';
 });
+function loadExample(src){ loadPhoto(src); }
+function loadPhoto(src){
+  let img=document.getElementById('preview');
+  img.onload=()=>{
+    try{ extractColors(img); }
+    catch(err){ toast('Não consegui ler essa imagem'); return; }
+    document.getElementById('photoEmpty').hidden=true;
+    document.getElementById('photoResult').hidden=false;
+  };
+  img.onerror=()=>toast('Não consegui abrir essa imagem');
+  img.src=src;
+}
 function extractColors(img){
   let canvas=document.createElement('canvas');
   let maxSize=150; let scale=Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight));
@@ -348,16 +484,7 @@ function extractColors(img){
     if(chosen.every(c=>colorDistance(c,hex)>60)) chosen.push(hex);
     if(chosen.length>=5) break;
   }
-  let pal=document.getElementById('photoPalette'); pal.innerHTML='';
-  chosen.forEach(c=>{
-    let div=document.createElement('div'); div.className='swatch'; div.style.background=c;
-    div.innerHTML=`<span>${c}<br>copiar</span>`;
-    div.onclick=()=>{navigator.clipboard.writeText(c); alert('Copiado: '+c); document.getElementById('baseColor').value=c; update();};
-    pal.appendChild(div);
-  });
-  document.getElementById('photoInfo').innerText='Clique em uma cor para testar como cor base!';
-  // MOSTRA O CÍRCULO DA FOTO
-  document.getElementById('photoWheelWrap').style.display='block';
+  renderPalette('photoPalette', chosen);
   drawPhotoWheel(chosen);
 }
 function rgbToHex(r,g,b){ return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase(); }
@@ -374,33 +501,34 @@ function buildQuiz(){
     let [h,s,l]=hexToHsl(base);
     let type=['complementar','analoga','triade','mono'][Math.floor(Math.random()*4)];
     let correct='', options=[], q='';
-    if(type==='complementar'){ correct=hslToHex(h+180,s,l); q=`Qual é a cor COMPLEMENTAR de ${base} ?`; options=[correct, hslToHex(h+30,s,l), hslToHex(h+120,s,l), hslToHex(h,s,l+30)]; }
-    else if(type==='analoga'){ correct=hslToHex(h+30,s,l); q=`Qual é uma cor ANÁLOGA de ${base} ?`; options=[correct, hslToHex(h+180,s,l), hslToHex(h+120,s,l), hslToHex(h,s,l-30)]; }
-    else if(type==='triade'){ correct=hslToHex(h+120,s,l); q=`Qual faz parte da TRÍADE de ${base} ?`; options=[correct, hslToHex(h+180,s,l), hslToHex(h+30,s,l), hslToHex(h,s,l+20)]; }
-    else { correct=hslToHex(h,s,l+25); q=`Qual é uma variação MONOCROMÁTICA de ${base} ?`; options=[correct, hslToHex(h+180,s,l), hslToHex(h+30,s,l), hslToHex(h+120,s,l)]; }
+    if(type==='complementar'){ correct=hslToHex(h+180,s,l); q=`Qual é a cor COMPLEMENTAR de ${base}?`; options=[correct, hslToHex(h+30,s,l), hslToHex(h+120,s,l), hslToHex(h,s,l+30)]; }
+    else if(type==='analoga'){ correct=hslToHex(h+30,s,l); q=`Qual é uma cor ANÁLOGA de ${base}?`; options=[correct, hslToHex(h+180,s,l), hslToHex(h+120,s,l), hslToHex(h,s,l-30)]; }
+    else if(type==='triade'){ correct=hslToHex(h+120,s,l); q=`Qual faz parte da TRÍADE de ${base}?`; options=[correct, hslToHex(h+180,s,l), hslToHex(h+30,s,l), hslToHex(h,s,l+20)]; }
+    else { correct=hslToHex(h,s,l+25); q=`Qual é uma variação MONOCROMÁTICA de ${base}?`; options=[correct, hslToHex(h+180,s,l), hslToHex(h+30,s,l), hslToHex(h+120,s,l)]; }
     quizData.push({base, q, correct, options: shuffle([...new Set(options)]), type});
   }
 }
 function startQuiz(){
   buildQuiz(); quizIndex=0; quizScore=0;
-  document.getElementById('quizStart').style.display='none';
-  document.getElementById('quizEnd').style.display='none';
-  document.getElementById('quizPlay').style.display='block';
+  document.getElementById('quizStart').hidden=true;
+  document.getElementById('quizEnd').hidden=true;
+  document.getElementById('quizPlay').hidden=false;
+  document.getElementById('nextBtn').innerText='Próxima ➡️';
   showQuestion();
 }
 function showQuestion(){
   let item=quizData[quizIndex];
-  document.getElementById('quizWheelWrap').style.display='none';
+  document.getElementById('quizWheelWrap').hidden=true;
   document.getElementById('quizProgress').innerText=`Pergunta ${quizIndex+1} de 5  •  Acertos: ${quizScore}`;
   document.getElementById('quizQuestion').innerText=item.q;
   document.getElementById('quizColor').style.background=item.base;
   document.getElementById('quizHex').innerText=item.base;
   document.getElementById('quizFeedback').innerText='';
-  document.getElementById('nextBtn').style.display='none';
+  document.getElementById('nextBtn').hidden=true;
   let box=document.getElementById('quizOptions'); box.innerHTML='';
   item.options.forEach(opt=>{
     let btn=document.createElement('button');
-    btn.innerHTML=`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${opt};vertical-align:middle;margin-right:8px;border:1px solid #ccc"></span> ${opt}`;
+    btn.innerHTML=`<span class="opt-dot" style="background:${opt}"></span> ${opt}`;
     btn.onclick=()=>checkAnswer(btn, opt, item);
     box.appendChild(btn);
   });
@@ -415,7 +543,8 @@ function checkAnswer(btn, chosen, item){
     buttons.forEach(b=>{ if(b.textContent.includes(item.correct)) b.classList.add('correct'); });
     document.getElementById('quizFeedback').innerText='❌ Ops! A certa era '+item.correct+'. '+getExplain(item.type);
   }
-  document.getElementById('quizWheelWrap').style.display='block';
+  let wheelWrap=document.getElementById('quizWheelWrap');
+  wheelWrap.hidden=false; wheelWrap.open=!isCorrect;
   if(item.type==='mono'){
     let res=drawWheel('quizWheel', item.base, [], ['Sua cor'], false);
     document.getElementById('quizWheelLegend').innerHTML=res.legend + '<br><small>Monocromática fica no mesmo ponto.</small>';
@@ -427,7 +556,8 @@ function checkAnswer(btn, chosen, item){
     if(item.type==='analoga') document.getElementById('quizAngleText').innerText='Ângulo: 30° - pertinho, suave.';
     if(item.type==='triade') document.getElementById('quizAngleText').innerText='Ângulo: 120° - triângulo perfeito.';
   }
-  document.getElementById('nextBtn').style.display='inline-block';
+  let next=document.getElementById('nextBtn'); next.hidden=false;
+  next.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   if(quizIndex===4) document.getElementById('nextBtn').innerText='Ver resultado 🏁';
 }
 function getExplain(type){
@@ -438,8 +568,8 @@ function getExplain(type){
 }
 function nextQuestion(){ quizIndex++; if(quizIndex>=5){ finishQuiz(); return; } showQuestion(); }
 function finishQuiz(){
-  document.getElementById('quizPlay').style.display='none';
-  document.getElementById('quizEnd').style.display='block';
+  document.getElementById('quizPlay').hidden=true;
+  document.getElementById('quizEnd').hidden=false;
   document.getElementById('finalScore').innerText=`Você acertou ${quizScore}/5!`;
   let msg='', tip='';
   if(quizScore===5){ msg='Perfeita! Você já tá dominando a roda! 🎉'; tip='Desafio: cria uma arte hoje usando só complementar.'; }
